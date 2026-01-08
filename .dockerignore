@@ -1,0 +1,3 @@
+/backend/cmd/wire_gen.go
+./*.imp
+**/node_modules

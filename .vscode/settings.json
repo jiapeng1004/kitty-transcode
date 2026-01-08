@@ -1,0 +1,19 @@
+{
+  // 启用 Go 语言服务器（gopls），提供代码补全、跳转等核心功能
+  "go.useLanguageServer": true,
+ 
+  // 保存时自动格式化代码（搭配 goimports 效果更佳）
+  "editor.formatOnSave": true,
+ 
+  // 自动导入缺失的包，移除未使用的包（需安装 goimports）
+  "go.importsOnSave": true,
+ 
+  // 配置代码格式化工具（推荐 goimports，比 gofmt 多了 import 管理）
+  "go.formatTool": "goimports",
+ 
+  // 启用代码提示时的占位符（如函数参数提示）
+  "gopls": {
+    "usePlaceholders": true,
+    "completeUnimported": true // 提示未导入的包
+  }
+}

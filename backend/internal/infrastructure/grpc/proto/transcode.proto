@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package transcode;
+
+option go_package = "./pb";
+
+// 创建转码任务请求
+message CreateTranscodeTaskRequest {
+  string source        = 1;
+  string callback_url  = 2;
+  string output_preset = 3;
+  int32  video_width   = 4;
+  int32  video_height  = 5;
+  string video_bitrate = 6;
+  string audio_bitrate = 7;
+}
+
+// 创建转码任务响应
+message CreateTranscodeTaskResponse {
+  string task_id = 1;
+}
+
+// 获取媒体信息请求
+message GetMediaInfoRequest {
+  string source = 1;
+}
+
+// 媒体信息响应
+message GetMediaInfoResponse {
+  double duration      = 1;
+  int32  width         = 2;
+  int32  height        = 3;
+  int64  bitrate       = 4;
+  string video_codec   = 5;
+  string audio_codec   = 6;
+}
+
+// 进度订阅请求
+message WatchProgressRequest {
+  string task_id = 1;
+}
+
+// 进度事件
+message ProgressEvent {
+  string task_id      = 1;
+  string status       = 2; // PENDING/RUNNING/...
+  double progress     = 3;
+  string error_message = 4;
+}
+
+service TranscodeService {
+  // 创建任务
+  rpc CreateTask(CreateTranscodeTaskRequest) returns (CreateTranscodeTaskResponse);
+
+  // 获取媒体信息
+  rpc GetMediaInfo(GetMediaInfoRequest) returns (GetMediaInfoResponse);
+
+  // 订阅任务进度（服务端流）
+  rpc WatchProgress(WatchProgressRequest) returns (stream ProgressEvent);
+}

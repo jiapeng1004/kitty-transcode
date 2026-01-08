@@ -1,0 +1,386 @@
+basePath: /api
+definitions:
+  dto.ClickRequestDTO:
+    properties:
+      ip:
+        type: string
+      referer:
+        type: string
+      url:
+        type: string
+      userAgent:
+        type: string
+    required:
+    - ip
+    - url
+    - userAgent
+    type: object
+  dto.ClickResponseDTO:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      ip:
+        type: string
+      referer:
+        type: string
+      url:
+        type: string
+      userAgent:
+        type: string
+    type: object
+  dto.CreateTranscodeTaskRequest:
+    properties:
+      audioBitrate:
+        type: string
+      callbackUrl:
+        type: string
+      outputPreset:
+        type: string
+      priority:
+        description: 优先级，默认 0
+        type: integer
+      source:
+        type: string
+      videoBitrate:
+        type: string
+      videoHeight:
+        type: integer
+      videoWidth:
+        type: integer
+    required:
+    - callbackUrl
+    - source
+    type: object
+  dto.CreateTranscodeTaskResponse:
+    properties:
+      taskId:
+        type: string
+    type: object
+  dto.TranscodeTaskResponse:
+    properties:
+      audioBitrate:
+        type: string
+      callbackUrl:
+        type: string
+      createdAt:
+        type: string
+      errorMessage:
+        type: string
+      id:
+        type: string
+      outputPreset:
+        type: string
+      outputUrl:
+        type: string
+      outputrelPath:
+        type: string
+      paused:
+        type: boolean
+      priority:
+        type: integer
+      progress:
+        type: number
+      source:
+        type: string
+      sourceType:
+        type: string
+      status:
+        type: string
+      updatedAt:
+        type: string
+      videoBitrate:
+        type: string
+      videoHeight:
+        type: integer
+      videoWidth:
+        type: integer
+    type: object
+  dto.UpdatePriorityRequest:
+    properties:
+      priority:
+        type: integer
+    required:
+    - priority
+    type: object
+  http.LoginRequest:
+    properties:
+      ak:
+        type: string
+      sk:
+        type: string
+    required:
+    - ak
+    - sk
+    type: object
+  http.LoginResponse:
+    properties:
+      ak:
+        type: string
+      expires_at:
+        type: string
+      session_id:
+        type: string
+    type: object
+host: localhost:8051
+info:
+  contact:
+    email: support@example.com
+    name: API Support
+  description: API documentation for the Click Reporting Service
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: Click Reporting Service API
+  version: "1.0"
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 登录请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/http.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.LoginResponse'
+      summary: 用户登录
+      tags:
+      - Auth
+  /auth/logout:
+    post:
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: 用户登出
+      tags:
+      - Auth
+  /auth/me:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties: true
+            type: object
+      summary: 获取当前用户
+      tags:
+      - Auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 注册请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/http.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.LoginResponse'
+      summary: 用户注册
+      tags:
+      - Auth
+  /clicks:
+    post:
+      consumes:
+      - application/json
+      description: 创建点击记录
+      parameters:
+      - description: 点击记录请求参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ClickRequestDTO'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.ClickResponseDTO'
+      summary: 创建点击记录
+      tags:
+      - 点击记录
+  /transcode/tasks:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.TranscodeTaskResponse'
+            type: array
+      summary: 获取任务列表
+      tags:
+      - 转码任务
+    post:
+      consumes:
+      - application/json
+      description: 创建一个新的转码任务并异步开始执行
+      parameters:
+      - description: 转码任务请求参数
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.CreateTranscodeTaskRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/dto.CreateTranscodeTaskResponse'
+      summary: 创建转码任务
+      tags:
+      - 转码任务
+  /transcode/tasks/{id}:
+    delete:
+      parameters:
+      - description: 任务ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: 删除任务
+      tags:
+      - 转码任务
+    get:
+      description: 根据ID获取转码任务详情
+      parameters:
+      - description: 任务ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.TranscodeTaskResponse'
+      summary: 获取转码任务详情
+      tags:
+      - 转码任务
+  /transcode/tasks/{id}/force:
+    post:
+      parameters:
+      - description: 任务ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: 强制执行任务
+      tags:
+      - 转码任务
+  /transcode/tasks/{id}/pause:
+    post:
+      parameters:
+      - description: 任务ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: 暂停任务
+      tags:
+      - 转码任务
+  /transcode/tasks/{id}/priority:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 任务ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 优先级请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.UpdatePriorityRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: 更新任务优先级
+      tags:
+      - 转码任务
+  /transcode/tasks/{id}/resume:
+    post:
+      parameters:
+      - description: 任务ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: 恢复任务
+      tags:
+      - 转码任务
+securityDefinitions:
+  ApiKeyAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

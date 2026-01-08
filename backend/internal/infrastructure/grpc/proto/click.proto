@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package click;
+
+option go_package = "./pb"; // 相对路径
+
+// 点击请求消息
+message ClickRequest {
+  string url = 1;
+  string ip = 2;
+  string user_agent = 3;
+  string referer = 4;
+}
+
+// 点击响应消息
+message ClickResponse {
+  string id = 1;
+  string url = 2;
+  string ip = 3;
+  string user_agent = 4;
+  string referer = 5;
+  int64 created_at = 6; // Unix时间戳
+}
+
+// 点击计数响应消息
+message ClickCountResponse {
+  int64 count = 1;
+}
+
+// 点击服务定义
+service ClickService {
+  // 创建点击记录
+  rpc CreateClick(ClickRequest) returns (ClickResponse) {};
+  
+  // 获取点击计数
+  rpc GetClickCount(ClickRequest) returns (ClickCountResponse) {};
+}
