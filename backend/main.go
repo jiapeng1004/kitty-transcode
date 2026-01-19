@@ -19,8 +19,10 @@ package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	_ "gin-statistic/docs"
+	_ "gin-statistic/infra"
 	"os"
 	"os/signal"
 	"syscall"
@@ -31,41 +33,60 @@ import (
 
 // 版本信息，将在构建时通过ldflags注入
 var (
-	Version   = "development"
-	BuildTime = ""
-	GitCommit = ""
+	Version     = "development"
+	BuildTime   = ""
+	GitCommit   = ""
+	ConfigPath  = flag.String("cp", "application.yaml", "指定配置文件路径，默认application.yaml")
+	AutoMigrate = flag.Bool("auto_migrate", false, "是否自动迁移数据库")
 )
 
 //go:generate go env -w GOPROXY=https://goproxy.cn,direct
 //go:generate wire .
 //go:generate swag init -g main.go -o docs
 func main() {
+
+	flag.Parse()
 	// 首先打印版本信息，确保注入正常
 	fmt.Printf("Version: %s\n", Version)
 	fmt.Printf("BuildTime: %s\n", BuildTime)
 	fmt.Printf("GitCommit: %s\n", GitCommit)
 
-	// 初始化应用程序组件
-	app, err := InitializeApp()
-	if err != nil {
-		fmt.Printf("Failed to initialize application: %v", err)
+	// 迁移数据
+	if *AutoMigrate {
+		migFunc, err := GetAutoMigrateFunc(*ConfigPath)
+		if err != nil {
+			fmt.Printf("Failed to migrate database: %v", err)
+			os.Exit(1)
+		}
+		err = migFunc()
+		if err != nil {
+			fmt.Printf("Failed to migrate database: %v", err)
+		}
+		os.Exit(0)
 	}
-	logger := app.Logger
-	// 启动服务器
-	app.Start()
-	// 等待中断信号以优雅地关闭服务器
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-	<-quit
-	logger.Info("Received interrupt signal, shutting down...")
-	// 设置关闭超时时间
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	// 关闭服务器
-	err = app.Stop(ctx)
-	if err != nil {
-		logger.Error("Failed to stop server: %v", zap.Error(err))
-		os.Exit(1)
+
+	{ // 初始化应用程序组件
+		app, err := InitializeApp(*ConfigPath)
+		if err != nil {
+			fmt.Printf("Failed to initialize application: %v", err)
+		}
+		logger := app.Logger
+		// 启动服务器
+		app.Start()
+		// 等待中断信号以优雅地关闭服务器
+		quit := make(chan os.Signal, 1)
+		signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+		<-quit
+		logger.Info("Received interrupt signal, shutting down...")
+		// 设置关闭超时时间
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		// 关闭服务器
+		err = app.Stop(ctx)
+		if err != nil {
+			logger.Error("Failed to stop server: %v", zap.Error(err))
+			os.Exit(1)
+		}
+		logger.Info("Server exited gracefully")
 	}
-	logger.Info("Server exited gracefully")
 }
