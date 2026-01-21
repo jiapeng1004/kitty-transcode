@@ -23,7 +23,7 @@ const (
 // ErrorMessage: 失败时的错误信息
 // OutputPreset: 预设转码配置标识，例如 "mp4_720p"
 type TranscodeTask struct {
-	ID            string
+	Model
 	Source        string
 	SourceType    string
 	OutputRelPath string
@@ -39,15 +39,17 @@ type TranscodeTask struct {
 	Status        TaskStatus
 	Progress      float64
 	ErrorMessage  string
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
 }
 
 // NewTranscodeTask 创建新的转码任务实体
 func NewTranscodeTask(id string, source string, sourceType string, callbackURL string, preset string, videoWidth, videoHeight int, videoBitrate, audioBitrate string, priority int) *TranscodeTask {
 	now := time.Now()
 	return &TranscodeTask{
-		ID:           id,
+		Model: Model{
+			Id:        id,
+			CreatedAt: &now,
+			UpdatedAt: &now,
+		},
 		Source:       source,
 		SourceType:   sourceType,
 		CallbackURL:  callbackURL,
@@ -60,8 +62,6 @@ func NewTranscodeTask(id string, source string, sourceType string, callbackURL s
 		Paused:       false,
 		Status:       TaskStatusPending,
 		Progress:     0,
-		CreatedAt:    now,
-		UpdatedAt:    now,
 	}
 }
 
@@ -71,19 +71,22 @@ func (t *TranscodeTask) Pause() error {
 		return nil
 	}
 	t.Paused = true
-	t.UpdatedAt = time.Now()
+	now := time.Now()
+	t.UpdatedAt = &now
 	return nil
 }
 
 // Resume 恢复任务
 func (t *TranscodeTask) Resume() error {
 	t.Paused = false
-	t.UpdatedAt = time.Now()
+	now := time.Now()
+	t.UpdatedAt = &now
 	return nil
 }
 
 // SetPriority 设置优先级
 func (t *TranscodeTask) SetPriority(priority int) {
 	t.Priority = priority
-	t.UpdatedAt = time.Now()
+	now := time.Now()
+	t.UpdatedAt = &now
 }

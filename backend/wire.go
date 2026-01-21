@@ -23,6 +23,8 @@ import (
 	"net/http"
 	"os"
 
+	gormify "gitee.com/jiapengCode/gormify"
+
 	"github.com/google/wire"
 	"go.uber.org/zap"
 )
@@ -119,13 +121,13 @@ var appSet = wire.NewSet(
 	// 基础设施
 	mongodb.NewMongoDB,
 	repo.NewMongoClickRepository, wire.Bind(new(repo.ClickRepository), new(*repo.MongoClickRepository)),
-	repo.NewFileTranscodeTaskRepository, wire.Bind(new(repo.TranscodeTaskRepository), new(*repo.FileTranscodeTaskRepository)),
+	repo.NewDbTranscodeTaskRepository, wire.Bind(new(repo.TranscodeTaskRepository), new(*repo.DbTranscodeTaskRepository)),
 	//repo.NewFileClientRepository, wire.Bind(new(repo.ClientRepository), new(*repo.FileClientRepository)),
 	repo.NewDbClientRepository, wire.Bind(new(repo.ClientRepository), new(*repo.DbClientRepository)),
 
 	// gorm
 	infra.NewGorm,
-	repo.NewDbProvider, wire.Bind(new(repo.DbProvider), new(*repo.DefaultDbProvider)),
+	gormify.NewDefaultDbProvider, wire.Bind(new(gormify.DbProvider), new(*gormify.DefaultDbProvider)),
 
 	fileinfra.NewLocalizer, wire.Bind(new(transcode.SourceLocalizer), new(*fileinfra.LocalizerImpl)),
 	ffmpeginfra.NewExecutor, wire.Bind(new(transcode.TranscodeExecutor), new(*ffmpeginfra.ExecutorImpl)),
@@ -161,7 +163,7 @@ func InitializeApp(configPath string) (app *App, err error) {
 	return nil, nil
 }
 
-func autoMigrateFunc(provider repo.DbProvider) func() error {
+func autoMigrateFunc(provider gormify.DbProvider) func() error {
 	return func() error {
 		Db, err := provider.ProviderDb(context.Background())
 		if err != nil {
@@ -177,7 +179,7 @@ func GetAutoMigrateFunc(configPath string) (func() error, error) {
 		infra.LoadConfig,
 		infra.NewLogger,
 		infra.NewGorm,
-		repo.NewDbProvider, wire.Bind(new(repo.DbProvider), new(*repo.DefaultDbProvider)),
+		gormify.NewDefaultDbProvider, wire.Bind(new(gormify.DbProvider), new(*gormify.DefaultDbProvider)),
 		autoMigrateFunc,
 	)
 	return nil, nil

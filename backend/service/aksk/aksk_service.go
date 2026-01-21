@@ -36,7 +36,7 @@ func (s *AKSKServiceImpl) CreateClient(ctx context.Context, ak, sk string) (*ent
 	if err != nil {
 		return nil, err
 	}
-	if err := s.repo.Create(ctx, client); err != nil {
+	if err := s.repo.Save(ctx, client); err != nil {
 		return nil, err
 	}
 	return client, nil
@@ -47,7 +47,7 @@ func (s *AKSKServiceImpl) GetClientByAK(ctx context.Context, ak string) (*entity
 }
 
 func (s *AKSKServiceImpl) DeleteClient(ctx context.Context, id string) error {
-	return s.repo.Delete(ctx, id)
+	return s.repo.DeleteById(ctx, id)
 }
 
 func (s *AKSKServiceImpl) ListClients(ctx context.Context) ([]*entity.Client, error) {

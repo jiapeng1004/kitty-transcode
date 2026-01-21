@@ -1,6 +1,10 @@
 package repo
 
-import "gin-statistic/entity/entity"
+import (
+	"gin-statistic/entity/entity"
+
+	"gitee.com/jiapengCode/gormify"
+)
 
 //go:generate mockgen -source=transcode_task_repository.go -destination=mock/transcode_task_repository_mock.go -package=mock
 
@@ -12,9 +16,5 @@ import "gin-statistic/entity/entity"
 // Save 用于创建新任务，Update 用于更新状态、进度、结果等
 // FindByID 用于查询任务详情
 type TranscodeTaskRepository interface {
-	Save(task *entity.TranscodeTask) error
-	FindByID(id string) (*entity.TranscodeTask, error)
-	FindAll() ([]*entity.TranscodeTask, error)
-	Update(task *entity.TranscodeTask) error
-	Delete(id string) error
+	gormify.IRepo[entity.TranscodeTask]
 }
