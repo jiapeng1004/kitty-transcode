@@ -1,9 +1,8 @@
 package http
 
 import (
-	"gin-statistic/common"
-	"gin-statistic/service/aksk"
-	"gin-statistic/service/session"
+	"gin-statistic/service"
+	"gin-statistic/vo"
 	"net/http"
 	"time"
 
@@ -13,15 +12,15 @@ import (
 
 // AuthHandler 认证相关 HTTP 处理器
 type AuthHandler struct {
-	akskService  aksk.AKSKService
-	sessionStore session.SessionStore
+	akskService  service.IAKSKService
+	sessionStore service.ISession
 	logger       *zap.Logger
 }
 
 // NewAuthHandler 创建认证处理器
 func NewAuthHandler(
-	akskService aksk.AKSKService,
-	sessionStore session.SessionStore,
+	akskService service.IAKSKService,
+	sessionStore service.ISession,
 	logger *zap.Logger,
 ) *AuthHandler {
 	return &AuthHandler{
@@ -39,9 +38,9 @@ type LoginRequest struct {
 
 // LoginResponse 登录响应
 type LoginResponse struct {
-	SessionID string `json:"session_id"`
+	SessionID string `json:"sessionId"`
 	AK        string `json:"ak"`
-	ExpiresAt string `json:"expires_at"`
+	ExpiresAt string `json:"expiresAt"`
 }
 
 // Login 用户登录（验证 AK/SK 并创建 Session）
@@ -55,7 +54,7 @@ type LoginResponse struct {
 func (h *AuthHandler) Login(c *gin.Context) {
 	var req LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, common.ErrorResponseDTO{
+		c.JSON(http.StatusBadRequest, vo.ErrorResponseDTO{
 			Code:  http.StatusBadRequest,
 			Error: "invalid request payload",
 		})
@@ -65,7 +64,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	// 验证 AK/SK
 	client, err := h.akskService.GetClientByAK(c, req.AK)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, common.ErrorResponseDTO{
+		c.JSON(http.StatusUnauthorized, vo.ErrorResponseDTO{
 			Code:  http.StatusUnauthorized,
 			Error: "invalid ak or sk",
 		})
@@ -73,7 +72,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	}
 
 	if client.Sk != req.SK {
-		c.JSON(http.StatusUnauthorized, common.ErrorResponseDTO{
+		c.JSON(http.StatusUnauthorized, vo.ErrorResponseDTO{
 			Code:  http.StatusUnauthorized,
 			Error: "invalid ak or sk",
 		})
@@ -81,9 +80,9 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	}
 
 	// 创建 Session（24小时有效期）
-	sess, err := h.sessionStore.Create(client.Id, client.Ak, 24*time.Hour)
+	sess, err := h.sessionStore.Create(client.ID, client.Ak, 24*time.Hour)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, common.ErrorResponseDTO{
+		c.JSON(http.StatusInternalServerError, vo.ErrorResponseDTO{
 			Code:  http.StatusInternalServerError,
 			Error: "failed to create session",
 		})
@@ -155,7 +154,7 @@ func (h *AuthHandler) GetCurrentUser(c *gin.Context) {
 func (h *AuthHandler) Register(context *gin.Context) {
 	var req LoginRequest
 	if err := context.ShouldBindJSON(&req); err != nil {
-		context.JSON(http.StatusBadRequest, common.ErrorResponseDTO{
+		context.JSON(http.StatusBadRequest, vo.ErrorResponseDTO{
 			Code:  http.StatusBadRequest,
 			Error: "invalid request payload",
 		})
@@ -163,7 +162,7 @@ func (h *AuthHandler) Register(context *gin.Context) {
 	}
 	_, err := h.akskService.CreateClient(context, req.AK, req.SK)
 	if err != nil {
-		context.JSON(http.StatusInternalServerError, common.ErrorResponseDTO{
+		context.JSON(http.StatusInternalServerError, vo.ErrorResponseDTO{
 			Code:  http.StatusInternalServerError,
 			Error: "failed to create client",
 		})

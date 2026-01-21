@@ -37,7 +37,7 @@ func main() {
 	}
 	buildTime := time.Now().Format("20060102_01:01:01")
 	// 构建应用程序
-	command = exec.Command("go", "build", "-ldflags", fmt.Sprintf("-X 'infra.Version=%s' -X 'infra.BuildTime=%s'", *versionFlag, buildTime))
+	command = exec.Command("go", "build", "-ldflags", fmt.Sprintf("-X 'config.Version=%s' -X 'config.BuildTime=%s'", *versionFlag, buildTime))
 	command.Stdout = os.Stdout
 	command.Stderr = os.Stderr
 	err = command.Run()

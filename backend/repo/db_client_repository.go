@@ -2,7 +2,7 @@ package repo
 
 import (
 	"context"
-	"gin-statistic/entity/entity"
+	"gin-statistic/entity"
 
 	"gitee.com/jiapengCode/gormify"
 	"gorm.io/gorm"

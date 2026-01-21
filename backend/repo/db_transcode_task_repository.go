@@ -1,14 +1,13 @@
 package repo
 
 import (
-	"gin-statistic/entity/entity"
+	"context"
+	"gin-statistic/entity"
 
 	"gitee.com/jiapengCode/gormify"
+	"gorm.io/gorm"
 )
 
-// DbTranscodeTaskRepository 基于本地文件的转码任务仓储实现
-// 每个任务对应一个 JSON 文件，文件名为 {id}.json
-// 适合作为轻量级存储或开发环境使用
 type DbTranscodeTaskRepository struct {
 	gormify.BaseRepo[entity.TranscodeTask]
 }
@@ -19,4 +18,21 @@ func NewDbTranscodeTaskRepository(dbProvider gormify.DbProvider) *DbTranscodeTas
 			DbProvider: dbProvider,
 		},
 	}
+}
+
+func (r *DbTranscodeTaskRepository) FindCouldStartPendingTasks(ctx context.Context, limit int) ([]*entity.TranscodeTask, error) {
+	var tasks []*entity.TranscodeTask
+	err := r.BaseRepo.DbProvider.SupportTxDB(ctx, func(ctx context.Context, tx *gorm.DB) error {
+		return tx.
+			Where("status = ?", entity.TaskStatusPending).
+			Where("paused = ?", false).
+			Where("pid IS NULL OR pid = ''").
+			Order("priority DESC, created_at ASC").
+			Limit(limit).
+			Find(&tasks).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+	return tasks, nil
 }

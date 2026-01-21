@@ -3,7 +3,7 @@ package http
 import (
 	"context"
 	"fmt"
-	"gin-statistic/service/session"
+	"gin-statistic/service"
 	"io"
 	"net/http"
 
@@ -17,12 +17,11 @@ import (
 type Server struct {
 	engine           *gin.Engine
 	port             string
-	clickHandler     *ClickHandler
 	transcodeHandler *TranscodeHandler
 	authHandler      *AuthHandler
 	logger           *zap.Logger
 	server           *http.Server
-	sessionStore     session.SessionStore
+	sessionStore     service.ISession
 	lookupSK         func(ak string) (string, error)
 }
 
@@ -33,11 +32,10 @@ type Config struct {
 
 func NewServer(
 	config *Config,
-	clickHandler *ClickHandler,
 	transcodeHandler *TranscodeHandler,
 	authHandler *AuthHandler,
 	logger *zap.Logger,
-	sessionStore session.SessionStore,
+	sessionStore service.ISession,
 	lookupSK func(ak string) (string, error),
 ) *Server {
 	// 创建 Gin 引擎
@@ -58,7 +56,6 @@ func NewServer(
 	return &Server{
 		engine:           engine,
 		port:             config.Port,
-		clickHandler:     clickHandler,
 		transcodeHandler: transcodeHandler,
 		authHandler:      authHandler,
 		logger:           logger,
@@ -88,15 +85,6 @@ func (s *Server) SetupRoutes() {
 			auth.GET("/me", mixedAuth, s.authHandler.GetCurrentUser)
 		}
 
-		// 点击统计（需要认证）
-		clicks := api.Group("/clicks", mixedAuth)
-		{
-			clicks.POST("", s.clickHandler.CreateClick)
-			clicks.GET("", s.clickHandler.GetAllClicks)
-			clicks.GET("/count", s.clickHandler.GetClickCount)
-			clicks.GET("/:id", s.clickHandler.GetClickByID)
-		}
-
 		// 转码任务（需要认证）
 		transcode := api.Group("/transcode", mixedAuth)
 		{
@@ -107,6 +95,7 @@ func (s *Server) SetupRoutes() {
 			transcode.POST("/tasks/:id/pause", s.transcodeHandler.PauseTask)
 			transcode.POST("/tasks/:id/resume", s.transcodeHandler.ResumeTask)
 			transcode.PUT("/tasks/:id/priority", s.transcodeHandler.UpdatePriority)
+			transcode.POST("/tasks/:id/force", s.transcodeHandler.ForceRunTask)
 		}
 		// hello接口
 		api.GET("/hello/*path", func(c *gin.Context) {

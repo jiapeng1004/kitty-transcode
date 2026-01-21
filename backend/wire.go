@@ -5,21 +5,13 @@ package main
 
 import (
 	"context"
-	"gin-statistic/entity/entity"
-	service2 "gin-statistic/entity/service"
+	"gin-statistic/config"
+	entity2 "gin-statistic/entity"
 	grpc2 "gin-statistic/grpc"
 	pb2 "gin-statistic/grpc/pb/proto"
 	http3 "gin-statistic/http"
-	"gin-statistic/infra"
 	"gin-statistic/repo"
-	"gin-statistic/service/aksk"
-	"gin-statistic/service/callback"
-	"gin-statistic/service/click"
-	ffmpeginfra "gin-statistic/service/ffmpeg"
-	fileinfra "gin-statistic/service/file"
-	"gin-statistic/service/mongodb"
-	"gin-statistic/service/session"
-	"gin-statistic/service/transcode"
+	"gin-statistic/service"
 	"net/http"
 	"os"
 
@@ -71,21 +63,21 @@ func (receiver *App) Stop(ctx context.Context) error {
 }
 
 // HTTPConfigProvider
-func provideHTTPConfig(config *infra.Config) *http3.Config {
+func provideHTTPConfig(config *config.Config) *http3.Config {
 	return &http3.Config{
 		Port: config.HTTPPort,
 	}
 }
 
 // GrpcConfigProvider
-func provideGrpcConfig(config *infra.Config) *grpc2.Config {
+func provideGrpcConfig(config *config.Config) *grpc2.Config {
 	return &grpc2.Config{
 		Port: config.GRPCPort,
 	}
 }
 
 // LookupSKFuncProvider for HTTP
-func provideLookupSKFunc(akskService aksk.AKSKService) func(ak string) (string, error) {
+func provideLookupSKFunc(akskService service.IAKSKService) func(ak string) (string, error) {
 	return func(ak string) (string, error) {
 		client, err := akskService.GetClientByAK(context.Background(), ak)
 		if err != nil {
@@ -96,7 +88,7 @@ func provideLookupSKFunc(akskService aksk.AKSKService) func(ak string) (string, 
 }
 
 // LookupSKFuncProvider for gRPC
-func provideGRPCLookupSKFunc(akskService aksk.AKSKService) func(ctx context.Context, ak string) (string, error) {
+func provideGRPCLookupSKFunc(akskService service.IAKSKService) func(ctx context.Context, ak string) (string, error) {
 	return func(ctx context.Context, ak string) (string, error) {
 		client, err := akskService.GetClientByAK(context.Background(), ak)
 		if err != nil {
@@ -107,43 +99,38 @@ func provideGRPCLookupSKFunc(akskService aksk.AKSKService) func(ctx context.Cont
 }
 
 // SessionStoreProvider
-func provideSessionStore() session.SessionStore {
-	return session.NewMemorySessionStore()
+func provideSessionStore() service.ISession {
+	return service.NewMemorySessionStore()
+}
+
+func provideSchedulerConcurrency(config *config.Config) int {
+	return config.SchedulerConcurrency
 }
 
 var appSet = wire.NewSet(
-	infra.LoadConfig,
-	infra.NewLogger,
+	config.LoadConfig,
+	config.NewLogger,
 	NewApp,
 	provideHTTPConfig,
 	provideGrpcConfig,
+	provideSchedulerConcurrency,
 
-	// 基础设施
-	mongodb.NewMongoDB,
-	repo.NewMongoClickRepository, wire.Bind(new(repo.ClickRepository), new(*repo.MongoClickRepository)),
-	repo.NewDbTranscodeTaskRepository, wire.Bind(new(repo.TranscodeTaskRepository), new(*repo.DbTranscodeTaskRepository)),
-	//repo.NewFileClientRepository, wire.Bind(new(repo.ClientRepository), new(*repo.FileClientRepository)),
-	repo.NewDbClientRepository, wire.Bind(new(repo.ClientRepository), new(*repo.DbClientRepository)),
-
-	// gorm
-	infra.NewGorm,
+	config.NewGorm,
 	gormify.NewDefaultDbProvider, wire.Bind(new(gormify.DbProvider), new(*gormify.DefaultDbProvider)),
 
-	fileinfra.NewLocalizer, wire.Bind(new(transcode.SourceLocalizer), new(*fileinfra.LocalizerImpl)),
-	ffmpeginfra.NewExecutor, wire.Bind(new(transcode.TranscodeExecutor), new(*ffmpeginfra.ExecutorImpl)),
-	callback.NewHTTPNotifier, wire.Bind(new(transcode.TaskNotifier), new(*callback.HTTPNotifier)),
+	repo.NewDbTranscodeTaskRepository, wire.Bind(new(repo.TranscodeTaskRepository), new(*repo.DbTranscodeTaskRepository)),
+	repo.NewDbClientRepository, wire.Bind(new(repo.ClientRepository), new(*repo.DbClientRepository)),
 
-	// 领域服务
-	service2.NewClickService, wire.Bind(new(service2.ClickService), new(*service2.ClickServiceImpl)),
-	service2.NewTranscodeDomainService, wire.Bind(new(service2.TranscodeDomainService), new(*service2.TranscodeDomainServiceImpl)),
+	service.NewLocalizer, wire.Bind(new(service.SourceLocalizer), new(*service.LocalizerImpl)),
+	service.NewExecutor, wire.Bind(new(service.TranscodeExecutor), new(*service.ExecutorImpl)),
+	service.NewHTTPNotifier, wire.Bind(new(service.TaskNotifier), new(*service.HTTPNotifier)),
 
-	// 应用服务
-	click.NewClickService, wire.Bind(new(click.ClickService), new(*click.ClickServiceImpl)),
-	transcode.NewTranscodeService, wire.Bind(new(transcode.TranscodeService), new(*transcode.TranscodeServiceImpl)),
-	aksk.NewAKSKService, wire.Bind(new(aksk.AKSKService), new(*aksk.AKSKServiceImpl)),
+	service.NewTranscodeService, wire.Bind(new(service.ITranscodeService), new(*service.OTranscodeService)),
+	service.NewAKSKService, wire.Bind(new(service.IAKSKService), new(*service.OAKSKService)),
 
-	// HTTP Handler 与 Server
-	http3.NewClickHandler,
+	service.NewTaskScheduler, wire.Bind(new(service.TaskExecutor), new(*service.TranscodeServiceExecutor)),
+	service.NewTranscodeServiceExecutor,
+
 	http3.NewTranscodeHandler,
 	http3.NewAuthHandler,
 	provideLookupSKFunc,
@@ -151,9 +138,7 @@ var appSet = wire.NewSet(
 	provideSessionStore,
 	http3.NewServer,
 
-	// gRPC Service
 	grpc2.NewServer,
-	grpc2.NewClickServiceServer, wire.Bind(new(pb2.ClickServiceServer), new(*grpc2.ClickServiceServer)),
 	grpc2.NewTranscodeServiceServer, wire.Bind(new(pb2.TranscodeServiceServer), new(*grpc2.TranscodeServiceServer)),
 )
 
@@ -169,16 +154,16 @@ func autoMigrateFunc(provider gormify.DbProvider) func() error {
 		if err != nil {
 			return err
 		}
-		return Db.AutoMigrate(&entity.Click{})
+		return Db.AutoMigrate(&entity2.Client{}, &entity2.TranscodeTask{})
 	}
 }
 
 // GetAutoMigrateFunc 初始化数据库
 func GetAutoMigrateFunc(configPath string) (func() error, error) {
 	wire.Build(
-		infra.LoadConfig,
-		infra.NewLogger,
-		infra.NewGorm,
+		config.LoadConfig,
+		config.NewLogger,
+		config.NewGorm,
 		gormify.NewDefaultDbProvider, wire.Bind(new(gormify.DbProvider), new(*gormify.DefaultDbProvider)),
 		autoMigrateFunc,
 	)

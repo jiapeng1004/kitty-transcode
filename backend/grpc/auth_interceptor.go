@@ -2,7 +2,7 @@ package grpc
 
 import (
 	"context"
-	"gin-statistic/service/auth"
+	"gin-statistic/service"
 	"net/url"
 
 	"google.golang.org/grpc"
@@ -46,5 +46,5 @@ func verifyFromMetadata(ctx context.Context, lookupSK func(ctx context.Context, 
 		vals.Set(k, vs[0])
 	}
 
-	return auth.VerifySignedQuery(vals, func(ak string) (string, error) { return lookupSK(ctx, ak) }) == nil
+	return service.VerifySignedQuery(vals, func(ak string) (string, error) { return lookupSK(ctx, ak) }) == nil
 }

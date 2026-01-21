@@ -3,15 +3,15 @@ package grpc
 import (
 	"context"
 	pb2 "gin-statistic/grpc/pb/proto"
-	"gin-statistic/service/transcode"
+	"gin-statistic/service"
 )
 
 type TranscodeServiceServer struct {
-	transcodeAppService transcode.TranscodeService
+	transcodeAppService service.ITranscodeService
 	pb2.UnimplementedTranscodeServiceServer
 }
 
-func NewTranscodeServiceServer(transcodeAppService transcode.TranscodeService) *TranscodeServiceServer {
+func NewTranscodeServiceServer(transcodeAppService service.ITranscodeService) *TranscodeServiceServer {
 	return &TranscodeServiceServer{
 		transcodeAppService: transcodeAppService,
 	}

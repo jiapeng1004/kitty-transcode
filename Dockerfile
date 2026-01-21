@@ -41,7 +41,7 @@ RUN mkdir -p /data/tasks /data/output /data/shared /data/tmp
 # 拷贝编译好的服务
 COPY --from=builder /app/gin-statistic /app/gin-statistic
 
-# 配置环境变量，与你的 infra.Config 字段保持一致
+# 配置环境变量，与你的 config.Config 字段保持一致
 ENV HTTP_PORT=8080 \
     GRPC_PORT=50051 \
     MONGODB_URI=mongodb://mongo:27017 \

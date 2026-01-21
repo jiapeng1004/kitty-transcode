@@ -128,40 +128,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/clicks": {
-            "post": {
-                "description": "创建点击记录",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "点击记录"
-                ],
-                "summary": "创建点击记录",
-                "parameters": [
-                    {
-                        "description": "点击记录请求参数",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.ClickRequestDTO"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "$ref": "#/definitions/dto.ClickResponseDTO"
-                        }
-                    }
-                }
-            }
-        },
         "/transcode/tasks": {
             "get": {
                 "produces": [
@@ -400,51 +366,6 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "dto.ClickRequestDTO": {
-            "type": "object",
-            "required": [
-                "ip",
-                "url",
-                "userAgent"
-            ],
-            "properties": {
-                "ip": {
-                    "type": "string"
-                },
-                "referer": {
-                    "type": "string"
-                },
-                "url": {
-                    "type": "string"
-                },
-                "userAgent": {
-                    "type": "string"
-                }
-            }
-        },
-        "dto.ClickResponseDTO": {
-            "type": "object",
-            "properties": {
-                "createdAt": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "ip": {
-                    "type": "string"
-                },
-                "referer": {
-                    "type": "string"
-                },
-                "url": {
-                    "type": "string"
-                },
-                "userAgent": {
-                    "type": "string"
-                }
-            }
-        },
         "dto.CreateTranscodeTaskRequest": {
             "type": "object",
             "required": [
@@ -578,10 +499,10 @@ const docTemplate = `{
                 "ak": {
                     "type": "string"
                 },
-                "expires_at": {
+                "expiresAt": {
                     "type": "string"
                 },
-                "session_id": {
+                "sessionId": {
                     "type": "string"
                 }
             }

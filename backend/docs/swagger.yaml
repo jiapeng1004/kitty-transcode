@@ -1,35 +1,5 @@
 basePath: /api
 definitions:
-  dto.ClickRequestDTO:
-    properties:
-      ip:
-        type: string
-      referer:
-        type: string
-      url:
-        type: string
-      userAgent:
-        type: string
-    required:
-    - ip
-    - url
-    - userAgent
-    type: object
-  dto.ClickResponseDTO:
-    properties:
-      createdAt:
-        type: string
-      id:
-        type: string
-      ip:
-        type: string
-      referer:
-        type: string
-      url:
-        type: string
-      userAgent:
-        type: string
-    type: object
   dto.CreateTranscodeTaskRequest:
     properties:
       audioBitrate:
@@ -118,9 +88,9 @@ definitions:
     properties:
       ak:
         type: string
-      expires_at:
+      expiresAt:
         type: string
-      session_id:
+      sessionId:
         type: string
     type: object
 host: localhost:8051
@@ -203,28 +173,6 @@ paths:
       summary: 用户注册
       tags:
       - Auth
-  /clicks:
-    post:
-      consumes:
-      - application/json
-      description: 创建点击记录
-      parameters:
-      - description: 点击记录请求参数
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.ClickRequestDTO'
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            $ref: '#/definitions/dto.ClickResponseDTO'
-      summary: 创建点击记录
-      tags:
-      - 点击记录
   /transcode/tasks:
     get:
       produces:

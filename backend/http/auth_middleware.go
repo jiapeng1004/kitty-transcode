@@ -1,7 +1,7 @@
 package http
 
 import (
-	"gin-statistic/service/auth"
+	"gin-statistic/service"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -12,7 +12,7 @@ import (
 func NewAKSKAuthMiddleware(lookupSK func(ak string) (string, error)) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		values := c.Request.URL.Query()
-		if auth.VerifySignedQuery(values, func(ak string) (string, error) { return lookupSK(ak) }) == nil {
+		if service.VerifySignedQuery(values, func(ak string) (string, error) { return lookupSK(ak) }) == nil {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid signature"})
 			return
 		}

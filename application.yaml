@@ -1,0 +1,35 @@
+# MongoDB配置
+MONGODB_URI: mongodb://localhost:27017
+MONGODB_DATABASE: transcode
+MONGODB_COLLECTION: transcode
+
+# HTTP服务器配置
+HTTP_PORT: 8051
+
+# gRPC服务器配置
+GRPC_PORT: 50051
+
+# 日志配置
+LOG_LEVEL: info
+LOG_FILE: logs/app.log
+
+# 转码任务存储配置
+TRANSCODE_STORAGE_TYPE: file
+TRANSCODE_FILE_ROOT: ./data/tasks
+
+# AK/SK 客户端存储配置
+CLIENT_STORAGE_TYPE: file
+CLIENT_FILE_ROOT: ./data/clients
+
+# 任务调度配置
+SCHEDULER_CONCURRENCY: 3
+
+# FFmpeg 与文件路径配置
+FFMPEG_PATH: ffmpeg
+FFMPEG_OUTPUT_ROOT: ./data/output
+FFMPEG_OUTPUT_BASE_URL: http://localhost:8051/output
+SHARED_ROOT_DIR: ./data/shared
+TEMP_DIR: ./data/tmp
+
+# 数据库配置
+DB_DSN: host=localhost user=postgres password=postgres dbname=transcode port=5432 sslmode=disable TimeZone=Asia/Shanghai

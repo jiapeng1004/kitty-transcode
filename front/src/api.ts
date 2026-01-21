@@ -4,40 +4,40 @@ export interface LoginRequest {
 }
 
 export interface LoginResponse {
-    session_id: string
+    sessionId: string
     ak: string
-    expires_at: string
+    expiresAt: string
 }
 
 export interface TranscodeTask {
     id: string
     source: string
-    source_type: string
-    output_rel_path: string
-    output_url: string
-    callback_url: string
-    output_preset: string
-    video_width: number
-    video_height: number
-    video_bitrate: string
-    audio_bitrate: string
+    sourceType: string
+    outputRelPath: string
+    outputUrl: string
+    callbackUrl: string
+    outputPreset: string
+    videoWidth: number
+    videoHeight: number
+    videoBitrate: string
+    audioBitrate: string
     priority: number
     paused: boolean
     status: string
     progress: number
-    error_message: string
-    created_at: string
-    updated_at: string
+    errorMessage: string
+    createdAt: string
+    updatedAt: string
 }
 
 export interface CreateTaskRequest {
     source: string
-    callback_url: string
-    output_preset?: string
-    video_width?: number
-    video_height?: number
-    video_bitrate?: string
-    audio_bitrate?: string
+    callbackUrl: string
+    outputPreset?: string
+    videoWidth?: number
+    videoHeight?: number
+    videoBitrate?: string
+    audioBitrate?: string
     priority?: number
 }
 
@@ -89,13 +89,13 @@ export const api = {
         })
     },
     me() {
-        return request<{ ak: string; client_id: string }>(`${API_BASE}/auth/me`)
+        return request<{ ak: string; clientId: string }>(`${API_BASE}/auth/me`)
     },
     listTasks() {
         return request<TranscodeTask[]>(`${API_BASE}/transcode/tasks`)
     },
     createTask(data: CreateTaskRequest) {
-        return request<{ task_id: string }>(`${API_BASE}/transcode/tasks`, {
+        return request<{ taskId: string }>(`${API_BASE}/transcode/tasks`, {
             method: 'POST',
             body: JSON.stringify(data),
         })

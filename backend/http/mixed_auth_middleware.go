@@ -1,8 +1,7 @@
 package http
 
 import (
-	"gin-statistic/service/auth"
-	"gin-statistic/service/session"
+	"gin-statistic/service"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -23,7 +22,7 @@ type UserContext struct {
 // NewMixedAuthMiddleware 创建混合认证中间件（支持 Session 或 AK/SK）
 // 优先检查 Cookie Session，如果没有则尝试 AK/SK 验签
 func NewMixedAuthMiddleware(
-	sessionStore session.SessionStore,
+	sessionStore service.ISession,
 	lookupSK func(ak string) (string, error),
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -43,7 +42,7 @@ func NewMixedAuthMiddleware(
 
 		// 2. 尝试 AK/SK 验签
 		values := c.Request.URL.Query()
-		if auth.VerifySignedQuery(values, lookupSK) == nil {
+		if service.VerifySignedQuery(values, lookupSK) == nil {
 			// AK/SK 验签成功，从 query 中提取 AK
 			ak := values.Get("ak")
 			c.Set(ContextUserKey, &UserContext{
@@ -65,7 +64,7 @@ func NewMixedAuthMiddleware(
 // OptionalAuthMiddleware 可选认证中间件（不强制要求认证）
 // 如果有有效认证则设置用户上下文，否则继续执行
 func OptionalAuthMiddleware(
-	sessionStore session.SessionStore,
+	sessionStore service.ISession,
 	lookupSK func(ak string) (string, error),
 ) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -80,7 +79,7 @@ func OptionalAuthMiddleware(
 		} else {
 			// 尝试 AK/SK
 			values := c.Request.URL.Query()
-			if auth.VerifySignedQuery(values, lookupSK) == nil {
+			if service.VerifySignedQuery(values, lookupSK) == nil {
 				ak := values.Get("ak")
 				c.Set(ContextUserKey, &UserContext{
 					AK: ak,

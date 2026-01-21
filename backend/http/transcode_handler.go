@@ -1,8 +1,8 @@
 package http
 
 import (
-	"gin-statistic/common"
-	appservice "gin-statistic/service/transcode"
+	appservice "gin-statistic/service"
+	"gin-statistic/vo"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -13,17 +13,19 @@ import (
 
 // TranscodeHandler 处理转码相关的HTTP请求
 type TranscodeHandler struct {
-	appService appservice.TranscodeService
+	appService appservice.ITranscodeService
+	scheduler  *appservice.TaskScheduler
 	logger     *zap.Logger
 }
 
-// NewTranscodeHandler 创建 TranscodeHandler 实例
 func NewTranscodeHandler(
-	appService appservice.TranscodeService,
+	appService appservice.ITranscodeService,
+	scheduler *appservice.TaskScheduler,
 	log *zap.Logger,
 ) *TranscodeHandler {
 	return &TranscodeHandler{
 		appService: appService,
+		scheduler:  scheduler,
 		logger:     log,
 	}
 }
@@ -41,7 +43,7 @@ func (h *TranscodeHandler) CreateTask(c *gin.Context) {
 	var req dto.CreateTranscodeTaskRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		h.logger.Error("Invalid create transcode task payload", zap.Error(err))
-		c.JSON(http.StatusBadRequest, &common.ErrorResponseDTO{
+		c.JSON(http.StatusBadRequest, &vo.ErrorResponseDTO{
 			Code:  http.StatusBadRequest,
 			Error: "invalid request payload",
 		})
@@ -51,7 +53,7 @@ func (h *TranscodeHandler) CreateTask(c *gin.Context) {
 	resp, err := h.appService.CreateTask(c, &req)
 	if err != nil {
 		h.logger.Error("Failed to create transcode task", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, &common.ErrorResponseDTO{
+		c.JSON(http.StatusInternalServerError, &vo.ErrorResponseDTO{
 			Code:  http.StatusInternalServerError,
 			Error: "failed to create task",
 		})
@@ -75,7 +77,7 @@ func (h *TranscodeHandler) GetTaskByID(c *gin.Context) {
 	resp, err := h.appService.GetTaskByID(c, id)
 	if err != nil {
 		h.logger.Error("Transcode task not found", zap.String("id", id), zap.Error(err))
-		c.JSON(http.StatusNotFound, &common.ErrorResponseDTO{
+		c.JSON(http.StatusNotFound, &vo.ErrorResponseDTO{
 			Code:  http.StatusNotFound,
 			Error: "task not found",
 		})
@@ -95,7 +97,7 @@ func (h *TranscodeHandler) ListTasks(c *gin.Context) {
 	tasks, err := h.appService.ListTasks(c)
 	if err != nil {
 		h.logger.Error("Failed to list tasks", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, &common.ErrorResponseDTO{
+		c.JSON(http.StatusInternalServerError, &vo.ErrorResponseDTO{
 			Code:  http.StatusInternalServerError,
 			Error: "failed to list tasks",
 		})
@@ -114,7 +116,7 @@ func (h *TranscodeHandler) DeleteTask(c *gin.Context) {
 	id := c.Param("id")
 	if err := h.appService.DeleteTask(c, id); err != nil {
 		h.logger.Error("Failed to delete task", zap.String("id", id), zap.Error(err))
-		c.JSON(http.StatusInternalServerError, &common.ErrorResponseDTO{
+		c.JSON(http.StatusInternalServerError, &vo.ErrorResponseDTO{
 			Code:  http.StatusInternalServerError,
 			Error: "failed to delete task",
 		})
@@ -133,7 +135,7 @@ func (h *TranscodeHandler) PauseTask(c *gin.Context) {
 	id := c.Param("id")
 	if err := h.appService.PauseTask(c, id); err != nil {
 		h.logger.Error("Failed to pause task", zap.String("id", id), zap.Error(err))
-		c.JSON(http.StatusBadRequest, &common.ErrorResponseDTO{
+		c.JSON(http.StatusBadRequest, &vo.ErrorResponseDTO{
 			Code:  http.StatusBadRequest,
 			Error: err.Error(),
 		})
@@ -152,7 +154,7 @@ func (h *TranscodeHandler) ResumeTask(c *gin.Context) {
 	id := c.Param("id")
 	if err := h.appService.ResumeTask(c, id); err != nil {
 		h.logger.Error("Failed to resume task", zap.String("id", id), zap.Error(err))
-		c.JSON(http.StatusBadRequest, &common.ErrorResponseDTO{
+		c.JSON(http.StatusBadRequest, &vo.ErrorResponseDTO{
 			Code:  http.StatusBadRequest,
 			Error: err.Error(),
 		})
@@ -175,7 +177,7 @@ func (h *TranscodeHandler) UpdatePriority(c *gin.Context) {
 	var req dto.UpdatePriorityRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		h.logger.Error("Invalid update priority payload", zap.Error(err))
-		c.JSON(http.StatusBadRequest, &common.ErrorResponseDTO{
+		c.JSON(http.StatusBadRequest, &vo.ErrorResponseDTO{
 			Code:  http.StatusBadRequest,
 			Error: "invalid request payload",
 		})
@@ -184,7 +186,7 @@ func (h *TranscodeHandler) UpdatePriority(c *gin.Context) {
 
 	if err := h.appService.UpdatePriority(c, id, req.Priority); err != nil {
 		h.logger.Error("Failed to update priority", zap.String("id", id), zap.Error(err))
-		c.JSON(http.StatusBadRequest, &common.ErrorResponseDTO{
+		c.JSON(http.StatusBadRequest, &vo.ErrorResponseDTO{
 			Code:  http.StatusBadRequest,
 			Error: err.Error(),
 		})
@@ -201,6 +203,10 @@ func (h *TranscodeHandler) UpdatePriority(c *gin.Context) {
 // @Router /transcode/tasks/{id}/force [post]
 func (h *TranscodeHandler) ForceRunTask(c *gin.Context) {
 	id := c.Param("id")
-	go h.appService.RunTask(c, id)
+	if h.scheduler != nil {
+		h.scheduler.ForceExecute(id)
+	} else {
+		go h.appService.RunTask(c, id)
+	}
 	c.JSON(http.StatusOK, gin.H{"message": "task force started"})
 }

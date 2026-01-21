@@ -6,7 +6,6 @@ package grpc
 import (
 	"context"
 	"fmt"
-	"gin-statistic/grpc/pb/proto"
 	"net"
 
 	"google.golang.org/grpc"
@@ -24,7 +23,7 @@ type Config struct {
 }
 
 // NewServer 创建一个新的gRPC服务器
-func NewServer(config *Config, clickServiceServer pb.ClickServiceServer,
+func NewServer(config *Config,
 	lookupSK func(ctx context.Context, ak string) (string, error),
 ) *Server {
 	var opts []grpc.ServerOption
@@ -40,7 +39,7 @@ func NewServer(config *Config, clickServiceServer pb.ClickServiceServer,
 	server := grpc.NewServer(opts...)
 
 	// 注册点击服务
-	pb.RegisterClickServiceServer(server, clickServiceServer)
+	//pb.RegisterClickServiceServer(server, clickServiceServer)
 
 	return &Server{
 		server: server,
