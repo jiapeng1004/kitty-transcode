@@ -23,24 +23,24 @@ type CreateTranscodeTaskResponse struct {
 
 // TranscodeTaskResponse 用于查询任务详情
 type TranscodeTaskResponse struct {
-	ID            string    `json:"id"`
-	Source        string    `json:"source"`
-	SourceType    string    `json:"sourceType"`
-	OutputRelPath string    `json:"outputrelPath"`
-	OutputURL     string    `json:"outputUrl"`
-	CallbackURL   string    `json:"callbackUrl"`
-	OutputPreset  string    `json:"outputPreset"`
-	VideoWidth    int       `json:"videoWidth"`
-	VideoHeight   int       `json:"videoHeight"`
-	VideoBitrate  string    `json:"videoBitrate"`
-	AudioBitrate  string    `json:"audioBitrate"`
-	Priority      int       `json:"priority"`
-	Paused        bool      `json:"paused"`
-	Status        string    `json:"status"`
-	Progress      float64   `json:"progress"`
-	ErrorMessage  string    `json:"errorMessage"`
-	CreatedAt     time.Time `json:"createdAt"`
-	UpdatedAt     time.Time `json:"updatedAt"`
+	ID            string     `json:"id"`
+	Source        string     `json:"source"`
+	SourceType    string     `json:"sourceType"`
+	OutputRelPath string     `json:"outputrelPath"`
+	OutputURL     string     `json:"outputUrl"`
+	CallbackURL   string     `json:"callbackUrl"`
+	OutputPreset  string     `json:"outputPreset"`
+	VideoWidth    int        `json:"videoWidth"`
+	VideoHeight   int        `json:"videoHeight"`
+	VideoBitrate  string     `json:"videoBitrate"`
+	AudioBitrate  string     `json:"audioBitrate"`
+	Priority      int        `json:"priority"`
+	Paused        bool       `json:"paused"`
+	Status        string     `json:"status"`
+	Progress      float64    `json:"progress"`
+	ErrorMessage  string     `json:"errorMessage"`
+	CreatedAt     *time.Time `json:"createdAt"`
+	UpdatedAt     *time.Time `json:"updatedAt"`
 }
 
 // UpdatePriorityRequest 修改优先级请求

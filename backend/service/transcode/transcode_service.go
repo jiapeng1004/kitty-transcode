@@ -55,7 +55,7 @@ func (s *TranscodeServiceImpl) CreateTask(ctx context.Context, req *dto.CreateTr
 	sourceType := detectSourceType(req.Source)
 	task := entity.NewTranscodeTask(id, req.Source, sourceType, req.CallbackURL, req.OutputPreset, req.VideoWidth, req.VideoHeight, req.VideoBitrate, req.AudioBitrate, req.Priority)
 
-	if err := s.TaskRepo.Save(task); err != nil {
+	if err := s.TaskRepo.Save(ctx, task); err != nil {
 		return nil, err
 	}
 
@@ -67,13 +67,13 @@ func (s *TranscodeServiceImpl) CreateTask(ctx context.Context, req *dto.CreateTr
 
 // GetTaskByID 根据ID获取任务
 func (s *TranscodeServiceImpl) GetTaskByID(ctx context.Context, id string) (*dto.TranscodeTaskResponse, error) {
-	task, err := s.TaskRepo.FindByID(id)
+	task, err := s.TaskRepo.GetById(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 
 	return &dto.TranscodeTaskResponse{
-		ID:            task.ID,
+		ID:            task.Id,
 		Source:        task.Source,
 		SourceType:    task.SourceType,
 		OutputRelPath: task.OutputRelPath,
@@ -98,7 +98,7 @@ func (s *TranscodeServiceImpl) GetTaskByID(ctx context.Context, id string) (*dto
 func (s *TranscodeServiceImpl) RunTask(ctx context.Context, taskID string) {
 	s.Logger.Info("Starting transcode task", zap.String("task_id", taskID))
 
-	task, err := s.TaskRepo.FindByID(taskID)
+	task, err := s.TaskRepo.GetById(ctx, taskID)
 	if err != nil {
 		s.Logger.Error("Failed to load transcode task", zap.String("task_id", taskID), zap.Error(err))
 		return
@@ -111,8 +111,9 @@ func (s *TranscodeServiceImpl) RunTask(ctx context.Context, taskID string) {
 
 	task.Status = entity.TaskStatusRunning
 	task.Progress = 0
-	task.UpdatedAt = time.Now()
-	_ = s.TaskRepo.Update(task)
+	now := time.Now()
+	task.UpdatedAt = &now
+	_ = s.TaskRepo.UpdateById(ctx, task)
 	_ = s.Notifier.NotifyProgress(task)
 
 	// 本地化输入源
@@ -121,8 +122,8 @@ func (s *TranscodeServiceImpl) RunTask(ctx context.Context, taskID string) {
 		s.Logger.Error("Failed to localize source", zap.String("task_id", taskID), zap.Error(err))
 		task.Status = entity.TaskStatusFailed
 		task.ErrorMessage = err.Error()
-		task.UpdatedAt = time.Now()
-		_ = s.TaskRepo.Update(task)
+		task.UpdatedAt = &now
+		_ = s.TaskRepo.UpdateById(ctx, task)
 		_ = s.Notifier.NotifyResult(task)
 		return
 	}
@@ -130,16 +131,16 @@ func (s *TranscodeServiceImpl) RunTask(ctx context.Context, taskID string) {
 	// 调用 FFmpeg 执行转码
 	outputRelPath, outputURL, err := s.Executor.TranscodeWithProgress(task, localPath, func(progress float64) {
 		task.Progress = progress
-		task.UpdatedAt = time.Now()
-		_ = s.TaskRepo.Update(task)
+		task.UpdatedAt = &now
+		_ = s.TaskRepo.UpdateById(ctx, task)
 		_ = s.Notifier.NotifyProgress(task)
 	})
 	if err != nil {
 		s.Logger.Error("Transcode failed", zap.String("task_id", taskID), zap.Error(err))
 		task.Status = entity.TaskStatusFailed
 		task.ErrorMessage = err.Error()
-		task.UpdatedAt = time.Now()
-		_ = s.TaskRepo.Update(task)
+		task.UpdatedAt = &now
+		_ = s.TaskRepo.UpdateById(ctx, task)
 		_ = s.Notifier.NotifyResult(task)
 		return
 	}
@@ -148,8 +149,8 @@ func (s *TranscodeServiceImpl) RunTask(ctx context.Context, taskID string) {
 	task.OutputRelPath = outputRelPath
 	task.OutputURL = outputURL
 	task.Progress = 100
-	task.UpdatedAt = time.Now()
-	_ = s.TaskRepo.Update(task)
+	task.UpdatedAt = &now
+	_ = s.TaskRepo.UpdateById(ctx, task)
 	_ = s.Notifier.NotifyResult(task)
 
 	s.Logger.Info("Transcode task completed", zap.String("task_id", taskID))
@@ -157,7 +158,7 @@ func (s *TranscodeServiceImpl) RunTask(ctx context.Context, taskID string) {
 
 // ListTasks 列出所有任务
 func (s *TranscodeServiceImpl) ListTasks(ctx context.Context) ([]*dto.TranscodeTaskResponse, error) {
-	tasks, err := s.TaskRepo.FindAll()
+	tasks, err := s.TaskRepo.FindAll(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -165,7 +166,7 @@ func (s *TranscodeServiceImpl) ListTasks(ctx context.Context) ([]*dto.TranscodeT
 	result := make([]*dto.TranscodeTaskResponse, len(tasks))
 	for i, task := range tasks {
 		result[i] = &dto.TranscodeTaskResponse{
-			ID:            task.ID,
+			ID:            task.Id,
 			Source:        task.Source,
 			SourceType:    task.SourceType,
 			OutputRelPath: task.OutputRelPath,
@@ -191,12 +192,12 @@ func (s *TranscodeServiceImpl) ListTasks(ctx context.Context) ([]*dto.TranscodeT
 
 // DeleteTask 删除任务
 func (s *TranscodeServiceImpl) DeleteTask(ctx context.Context, id string) error {
-	return s.TaskRepo.Delete(id)
+	return s.TaskRepo.DeleteById(ctx, id)
 }
 
 // PauseTask 暂停任务
 func (s *TranscodeServiceImpl) PauseTask(ctx context.Context, id string) error {
-	task, err := s.TaskRepo.FindByID(id)
+	task, err := s.TaskRepo.GetById(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -205,12 +206,12 @@ func (s *TranscodeServiceImpl) PauseTask(ctx context.Context, id string) error {
 		return err
 	}
 
-	return s.TaskRepo.Update(task)
+	return s.TaskRepo.UpdateById(ctx, task)
 }
 
 // ResumeTask 恢复任务
 func (s *TranscodeServiceImpl) ResumeTask(ctx context.Context, id string) error {
-	task, err := s.TaskRepo.FindByID(id)
+	task, err := s.TaskRepo.GetById(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -219,18 +220,18 @@ func (s *TranscodeServiceImpl) ResumeTask(ctx context.Context, id string) error 
 		return err
 	}
 
-	return s.TaskRepo.Update(task)
+	return s.TaskRepo.UpdateById(ctx, task)
 }
 
 // UpdatePriority 更新任务优先级
 func (s *TranscodeServiceImpl) UpdatePriority(ctx context.Context, id string, priority int) error {
-	task, err := s.TaskRepo.FindByID(id)
+	task, err := s.TaskRepo.GetById(ctx, id)
 	if err != nil {
 		return err
 	}
 
 	task.SetPriority(priority)
-	return s.TaskRepo.Update(task)
+	return s.TaskRepo.UpdateById(ctx, task)
 }
 
 // detectSourceType 简单判断是否为URL
